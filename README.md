@@ -1,12 +1,26 @@
-# TinyPedal Race Timing
+# Tiny Pedal Prettify
 
 A Windows portable edition of TinyPedal 2.53.0 with orange race overlays, LMU telemetry, and controls for widget size and background opacity.
 
 Extract the release ZIP and launch `tinypedal.exe`. See `packaging/START-HERE.txt` for placement and settings.
 
+![Tiny Pedal Prettify standings, lap timing and telemetry at Daytona in Le Mans Ultimate](docs/screenshots/daytona-cockpit.png)
+
+### Overlay controls
+
+Adjust width, height and background opacity independently. The previews below show Damage & Tyres and Input Telemetry.
+
+![Damage and tyre wear preview with size and opacity controls](docs/screenshots/damage-and-tyres.png)
+
+![Steering and pedal telemetry preview with a translucent background](docs/screenshots/input-telemetry.png)
+
+## Development
+
+Use `dev` for new work and upstream TinyPedal updates. For an upstream release, start an update branch from `dev`, merge the upstream release tag, update the pinned Windows runtime and checksum, and open a pull request into `dev`. Before promoting `dev` to the release branch (`race-timing`), launch an extracted ZIP in LMU and check live telemetry, widget placement, opacity and persistence after a restart. Keep `master` available to track upstream.
+
 ## Build on Windows
 
-Run `.\Build-RaceTiming.ps1` in PowerShell from a clean checkout. It downloads the pinned upstream Windows runtime, verifies its SHA-256, and writes the portable ZIP to `release/`. To use an existing upstream ZIP, pass `-RuntimeArchive <path>`. The runtime supplies Python, Qt and the telemetry adapters.
+Run `.\Build-Prettify.ps1` in PowerShell from a clean checkout. It downloads the pinned upstream Windows runtime, verifies its SHA-256, and writes the portable ZIP to `release/`. To use an existing upstream ZIP, pass `-RuntimeArchive <path>`. The runtime supplies Python, Qt and the telemetry adapters.
 
 # TinyPedal - racing simulation overlay
 
