@@ -16,7 +16,7 @@ Adjust width, height and background opacity independently. The previews below sh
 
 ## Development
 
-Use `dev` for new work and upstream TinyPedal updates. For an upstream release, start an update branch from `dev`, merge the upstream release tag, update the pinned Windows runtime and checksum, and open a pull request into `dev`. Before promoting `dev` to the release branch (`race-timing`), launch an extracted ZIP in LMU and check live telemetry, widget placement, opacity and persistence after a restart. Keep `master` available to track upstream.
+Use `dev` for new work and upstream TinyPedal updates. For an upstream release, start an update branch from `dev`, merge the upstream release tag, update the pinned Windows runtime and checksum, and open a pull request into `dev`. Before promoting `dev` to the release branch (`prettify`), launch an extracted ZIP in LMU and check live telemetry, widget placement, opacity and persistence after a restart. Keep `master` available to track upstream.
 
 ## Build on Windows
 
