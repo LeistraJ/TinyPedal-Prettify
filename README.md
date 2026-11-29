@@ -1,3 +1,13 @@
+# TinyPedal Race Timing
+
+A Windows portable edition of TinyPedal 2.53.0 with orange race overlays, LMU telemetry, and controls for widget size and background opacity.
+
+Extract the release ZIP and launch `tinypedal.exe`. See `packaging/START-HERE.txt` for placement and settings.
+
+## Build on Windows
+
+Run `.\Build-RaceTiming.ps1` in PowerShell from a clean checkout. It downloads the pinned upstream Windows runtime, verifies its SHA-256, and writes the portable ZIP to `release/`. To use an existing upstream ZIP, pass `-RuntimeArchive <path>`. The runtime supplies Python, Qt and the telemetry adapters.
+
 # TinyPedal - racing simulation overlay
 
 TinyPedal is a Free and Open Source telemetry overlay application for racing simulation.
