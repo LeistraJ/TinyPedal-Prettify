@@ -45,6 +45,7 @@ from PySide2.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QStyledItemDelegate,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -60,6 +61,22 @@ QVAL_FLOAT = QDoubleValidator(-999999.9999, 999999.9999, 6)
 QVAL_COLOR = QRegularExpressionValidator(QRegularExpression('^#[0-9a-fA-F]*'))
 QVAL_HEATMAP = QRegularExpressionValidator(QRegularExpression('[0-9a-zA-Z_]*'))
 QVAL_FILENAME = QRegularExpressionValidator(QRegularExpression('[^\\\\/:*?"<>|]*'))
+
+
+class WidgetRowDelegate(QStyledItemDelegate):
+    """Let embedded controls determine list row height, including theme changes."""
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        widget = self.parent().indexWidget(index)
+        if widget is not None:
+            widget.ensurePolished()
+            for control in widget.findChildren(QPushButton):
+                control.ensurePolished()
+            if widget.layout() is not None:
+                widget.layout().invalidate()
+            size = size.expandedTo(widget.sizeHint())
+        return size
 
 
 def add_vertical_separator() -> QFrame:

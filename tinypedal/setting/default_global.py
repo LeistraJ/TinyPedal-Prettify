@@ -50,6 +50,7 @@ GLOBAL_DEFAULT = {
         "window_width": 0,
         "window_height": 0,
         "window_color_theme": "Dark",
+        "accent_color": "#f3943e",
     },
     "compatibility": {
         "enable_bypass_window_manager": (not PLATFORM.WINDOWS),

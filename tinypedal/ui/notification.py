@@ -33,6 +33,7 @@ from PySide2.QtWidgets import (
 
 from .. import api, cfg, updater
 from ..constant import API, APP, PLATFORM
+from ..theme import accent_color, readable_accent
 
 
 class NotifyBar(QWidget):
@@ -43,13 +44,15 @@ class NotifyBar(QWidget):
         self.presetlocked = QPushButton("Preset Locked")
         self.presetlocked.setVisible(False)
 
-        self.spectate = QPushButton("Spectate Mode Enabled")
+        self.spectate = QPushButton("Spectate on")
+        self.spectate.setToolTip("Open Spectate")
         self.spectate.setVisible(False)
 
         self.pacenotes = QPushButton("Pace Notes Playback Enabled")
         self.pacenotes.setVisible(False)
 
-        self.hotkey = QPushButton("Global Hotkey Enabled")
+        self.hotkey = QPushButton("Shortcuts on")
+        self.hotkey.setToolTip("Configure shortcuts")
         self.hotkey.setVisible(False)
 
         self.carsetup = QPushButton("Auto Backup Car Setup Enabled")
@@ -89,9 +92,10 @@ class NotifyBar(QWidget):
             and cfg.api["enable_player_index_override"]
         )
         if self.spectate.isVisible():
+            background = "#0b0b0c" if cfg.application["window_color_theme"] == "Dark" else "#f3f1ee"
             self.spectate.setStyleSheet(
-                f"color: {cfg.notification['font_color_spectate_mode']};"
-                f"background: {cfg.notification['background_color_spectate_mode']};"
+                f"color: {readable_accent(accent_color(), background)};"
+                "background: transparent;"
             )
 
         # Pace notes playback
@@ -112,14 +116,15 @@ class NotifyBar(QWidget):
         )
         if self.hotkey.isVisible():
             if PLATFORM.WINDOWS:
-                self.hotkey.setText("Global Hotkey Enabled")
+                self.hotkey.setText("Shortcuts on")
+                background = "#0b0b0c" if cfg.application["window_color_theme"] == "Dark" else "#f3f1ee"
                 self.hotkey.setStyleSheet(
-                    f"color: {cfg.notification['font_color_global_hotkey']};"
-                    f"background: {cfg.notification['background_color_global_hotkey']};"
+                    f"color: {readable_accent(accent_color(), background)};"
+                    "background: transparent;"
                 )
             else:
-                self.hotkey.setText("Global Hotkey Unavailable")
-                self.hotkey.setStyleSheet("color: #FFF;background: #555;")
+                self.hotkey.setText("Shortcuts unavailable")
+                self.hotkey.setStyleSheet("color: #888;background: transparent;")
 
         # Auto backup car setup
         self.carsetup.setVisible(

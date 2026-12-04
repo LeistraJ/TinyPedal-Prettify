@@ -35,7 +35,7 @@ from PySide2.QtWidgets import (
 from .. import app_signal, cfg
 from ..formatter import format_module_name
 from ..module_control import ModuleControl
-from ._common import UIScaler
+from ._common import UIScaler, WidgetRowDelegate
 from .config import UserConfig
 
 
@@ -56,6 +56,7 @@ class ModuleList(QWidget):
 
         # List box
         self.listbox_module = QListWidget(self)
+        self.listbox_module.setItemDelegate(WidgetRowDelegate(self.listbox_module))
         self.listbox_module.setAlternatingRowColors(True)
         self.create_list()
 
@@ -171,9 +172,9 @@ class ModuleControlItem(QWidget):
         button_config.pressed.connect(self.open_config_dialog)
 
         layout_item = QHBoxLayout()
-        layout_item.setContentsMargins(0, 0, 0, 0)
+        layout_item.setContentsMargins(0, 4, 6, 4)
         layout_item.addStretch(1)
-        layout_item.setSpacing(0)
+        layout_item.setSpacing(8)
         layout_item.addWidget(button_config)
         layout_item.addWidget(self.button_toggle)
         self.setLayout(layout_item)

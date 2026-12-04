@@ -22,8 +22,9 @@ Style sheet, color palette
 
 import re
 
-from PySide2.QtGui import QGuiApplication, QPalette
+from PySide2.QtGui import QColor, QGuiApplication, QPalette
 from PySide2.QtWidgets import QApplication
+from ..theme import accent_color, foreground
 
 
 class UIScaler:
@@ -69,6 +70,10 @@ def set_style_palette(color_theme: str):
         palette.setColor(group_active, color_role, color_active)
         palette.setColor(group_inactive, color_role, color_inactive)
         palette.setColor(group_disabled, color_role, color_disabled)
+    accent = accent_color()
+    for group in (QPalette.Active, QPalette.Inactive):
+        palette.setColor(group, QPalette.Highlight, QColor(accent))
+        palette.setColor(group, QPalette.HighlightedText, QColor(foreground(accent)))
     QApplication.setPalette(palette)
 
 

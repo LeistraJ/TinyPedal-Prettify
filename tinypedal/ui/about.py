@@ -117,7 +117,7 @@ class About(BaseDialog):
         label_name.setObjectName("labelAppName")
         label_name.setAlignment(Qt.AlignCenter)
 
-        label_version = QLabel(f"Version {APP.VERSION}")
+        label_version = QLabel(f"Based on TinyPedal {APP.VERSION}")
         label_version.setAlignment(Qt.AlignCenter)
 
         label_desc = QLabel(

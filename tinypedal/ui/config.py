@@ -32,6 +32,7 @@ from PySide2.QtCore import Qt
 from PySide2.QtGui import QFontDatabase
 from PySide2.QtWidgets import (
     QCompleter,
+    QComboBox,
     QDialogButtonBox,
     QGridLayout,
     QHBoxLayout,
@@ -249,6 +250,7 @@ class UserConfig(BaseDialog):
 
         # Option dict (key: option editor)
         self.option_edit: dict = {}
+        self.option_rows = {}
         option_word_set: set[str] = set()
 
         # Create options
@@ -271,12 +273,17 @@ class UserConfig(BaseDialog):
         edit_search.setPlaceholderText(" Type here to search options")
         edit_search.setCompleter(auto_complete_search)
         edit_search.textChanged.connect(self.search_options)
+        self.edit_search = edit_search
+        self.category = QComboBox(self)
+        self.category.addItems(("All settings", "Appearance", "Layout", "Behavior", "Advanced"))
+        self.category.currentTextChanged.connect(lambda _: self.search_options(self.edit_search.text()))
 
-        button_clearsearch = CompactButton("Clear")
+        button_clearsearch = QPushButton("Clear")
         button_clearsearch.clicked.connect(edit_search.clear)
         button_clearsearch.setFocusPolicy(Qt.NoFocus)
 
         layout_search = QHBoxLayout()
+        layout_search.addWidget(self.category)
         layout_search.addWidget(edit_search, stretch=1)
         layout_search.addWidget(button_clearsearch)
 
@@ -312,13 +319,16 @@ class UserConfig(BaseDialog):
         # Set layout
         layout_main = QVBoxLayout()
         layout_main.addLayout(layout_search)
+        self.search_empty = QLabel("No settings match. Try another search or choose All settings.")
+        self.search_empty.hide()
+        layout_main.addWidget(self.search_empty)
         layout_main.addWidget(scroll_box)
         if has_display_order:
-            layout_main.addWidget(button_display_order)
+            layout_main.addWidget(button_display_order, 0, Qt.AlignLeft)
         layout_main.addLayout(layout_button)
         layout_main.setContentsMargins(self.MARGIN, self.MARGIN, self.MARGIN, self.MARGIN)
         self.setLayout(layout_main)
-        self.setMinimumWidth(self.sizeHint().width() + UIScaler.size(2))
+        self.setMinimumWidth(max(self.sizeHint().width() + UIScaler.size(2), UIScaler.pixel(640)))
 
     def interrupt(self):
         """Interrupt when reloading preset"""
@@ -334,13 +344,43 @@ class UserConfig(BaseDialog):
     def search_options(self, text: str):
         """Search for options"""
         text = text.strip().lower()
-        layout_option = self.layout_option
-        for row_index in range(layout_option.rowCount()):
-            label = layout_option.itemAtPosition(row_index, 0).widget()
-            option = layout_option.itemAtPosition(row_index, 1).widget()
-            hidden = text not in label.text().lower()
-            label.setHidden(hidden)
-            option.setHidden(hidden)
+        category = self.category.currentText()
+        visible = 0
+        for key, row_index in self.option_rows.items():
+            name = self.layout_option.itemAtPosition(row_index, 0).widget()
+            editor = self.layout_option.itemAtPosition(row_index, 1).widget()
+            matches = text in name.text().lower() or text in key.lower()
+            matches = matches and (category == "All settings" or self.setting_category(key) == category)
+            name.setVisible(matches)
+            editor.setVisible(matches)
+            visible += matches
+        # Group headings span both columns; hide headings with no visible options.
+        heading = None
+        group_visible = False
+        for row in range(self.layout_option.rowCount()):
+            item = self.layout_option.itemAtPosition(row, 0)
+            if item is None:
+                continue
+            widget = item.widget()
+            if isinstance(widget, OptionGroup):
+                if heading is not None:
+                    heading.setVisible(group_visible)
+                heading, group_visible = widget, False
+            else:
+                group_visible = group_visible or not widget.isHidden()
+        if heading is not None:
+            heading.setVisible(group_visible)
+        self.search_empty.setVisible(not visible)
+
+    @staticmethod
+    def setting_category(key):
+        if any(word in key for word in ("accent", "color", "font", "opacity", "background", "heatmap", "image")):
+            return "Appearance"
+        if any(word in key for word in ("position", "offset", "width", "height", "margin", "padding", "spacing", "alignment", "stretch", "display_order", "column", "row")):
+            return "Layout"
+        if key == "enable" or key.startswith(("enable_", "show_", "hide_", "auto_")):
+            return "Behavior"
+        return "Advanced"
 
     def open_display_order(self):
         """Open display order dialog"""
@@ -359,14 +399,14 @@ class UserConfig(BaseDialog):
 
     def applying(self):
         """Save & apply"""
-        self.save_setting()
-        if not self.config_type:
+        saved = self.save_setting()
+        if saved and not self.config_type:
             self.accept()
 
     def saving(self):
         """Save & close"""
-        self.save_setting()
-        self.accept()
+        if self.save_setting():
+            self.accept()
 
     def reset_setting(self):
         """Reset setting"""
@@ -382,12 +422,14 @@ class UserConfig(BaseDialog):
     def save_setting(self):
         """Save setting"""
         user_setting = self.user_setting[self.key_name]
+        validated = {}
         for key, editor in self.option_edit.items():
             value = editor.validate()
             if value is None:  # abort if error found
                 self.value_error_message(key)
-                return
-            user_setting[key] = value
+                return False
+            validated[key] = value
+        user_setting.update(validated)
         # Check saving type
         if self.config_type:
             # Save global settings
@@ -403,6 +445,7 @@ class UserConfig(BaseDialog):
                 time.sleep(0.01)
         # Reload
         self.reloading()
+        return True
 
     def value_error_message(self, option_name: str):
         """Value error message"""
@@ -428,6 +471,7 @@ class UserConfig(BaseDialog):
                     self._add_group_label(row_index, format_option_name(group_name), layout)
                     row_index += 1
             # Option name
+            self.option_rows[key] = row_index
             option_name = format_option_name(key)
             option_word_set.update(option_name.split())
             self._add_option_label(row_index, option_name, layout)

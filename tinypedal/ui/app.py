@@ -31,99 +31,20 @@ from PySide2.QtWidgets import (
     QPushButton,
     QStatusBar,
     QSystemTrayIcon,
-    QTabWidget,
-    QVBoxLayout,
-    QWidget,
 )
 
 import tinypedal
 
-from .. import api, app_signal, cfg, mctrl, wctrl
+from .. import api, app_signal, cfg
 from ..constant import APP, CONFIG
+from ..theme import accent_color
 from ._common import BaseDialog, UIScaler
 from ._style import set_style_palette, set_style_window
-from .hotkey_view import HotkeyList
+from .control_center import ControlCenter
+from .control_style import control_center_style
 from .menu import APIMenu, ConfigMenu, HelpMenu, OverlayMenu, ToolsMenu, WindowMenu
-from .module_view import ModuleList
-from .notification import NotifyBar
-from .pace_notes_view import PaceNotesControl
-from .preset_view import PresetList
-from .spectate_view import SpectateList
 
 logger = logging.getLogger(__name__)
-
-
-class TabView(QWidget):
-    """Tab view"""
-
-    def __init__(self, parent):
-        super().__init__(parent)
-        # Notify bar
-        notify_bar = NotifyBar(self)
-        notify_bar.presetlocked.clicked.connect(self.select_preset_tab)
-        notify_bar.spectate.clicked.connect(self.select_spectate_tab)
-        notify_bar.pacenotes.clicked.connect(self.select_pacenotes_tab)
-        notify_bar.hotkey.clicked.connect(self.select_hotkey_tab)
-
-        # Tabs
-        widget_tab = ModuleList(self, wctrl)
-        module_tab = ModuleList(self, mctrl)
-        preset_tab = PresetList(self)
-        spectate_tab = SpectateList(self)
-        pacenotes_tab = PaceNotesControl(self)
-        hotkey_tab = HotkeyList(self)
-
-        self._tabs = QTabWidget(self)
-        self._tabs.addTab(widget_tab, "Widget")  # 0
-        self._tabs.addTab(module_tab, "Module")  # 1
-        self._tabs.addTab(preset_tab, "Preset")  # 2
-        self._tabs.addTab(spectate_tab, "Spectate")  # 3
-        self._tabs.addTab(pacenotes_tab, "Pacenotes")  # 4
-        self._tabs.addTab(hotkey_tab, "Hotkey")  # 5
-        self._tabs.currentChanged.connect(self.refresh)
-
-        # Main view
-        layout_main = QVBoxLayout()
-        layout_main.setContentsMargins(0, 0, 0, 0)
-        layout_main.setSpacing(0)
-        layout_main.addWidget(self._tabs)
-        layout_main.addWidget(notify_bar)
-        self.setLayout(layout_main)
-
-        # Connect app signal
-        app_signal.updates.connect(notify_bar.updates.checking)
-        app_signal.refresh.connect(notify_bar.refresh)
-
-        app_signal.refresh.connect(widget_tab.refresh)
-        app_signal.refresh.connect(module_tab.refresh)
-        app_signal.refresh.connect(preset_tab.refresh)
-        app_signal.refresh.connect(spectate_tab.refresh)
-        app_signal.refresh.connect(pacenotes_tab.refresh)
-        app_signal.refresh.connect(hotkey_tab.refresh)
-
-    def refresh(self):
-        """Refresh tab area"""
-        # Workaround to correct tab scroll area size after height changed
-        width = self.width()
-        height = self.height()
-        self.resize(width, height - 1)
-        self.resize(width, height + 1)
-
-    def select_preset_tab(self):
-        """Select preset tab"""
-        self._tabs.setCurrentIndex(2)
-
-    def select_spectate_tab(self):
-        """Select spectate tab"""
-        self._tabs.setCurrentIndex(3)
-
-    def select_pacenotes_tab(self):
-        """Select pace notes tab"""
-        self._tabs.setCurrentIndex(4)
-
-    def select_hotkey_tab(self):
-        """Select hotkey tab"""
-        self._tabs.setCurrentIndex(5)
 
 
 class StatusButtonBar(QStatusBar):
@@ -214,6 +135,7 @@ class AppWindow(QMainWindow):
         self.setWindowTitle(f"{APP.DISPLAY_NAME} v{APP.VERSION}")
         self.setAttribute(Qt.WA_DeleteOnClose, True)
         self.last_style = None
+        self.last_accent = None
         self.closing = False
 
         # Load style before UI
@@ -225,8 +147,8 @@ class AppWindow(QMainWindow):
         # Menu bar
         self.set_menu_bar()
 
-        # Tab view
-        self.setCentralWidget(TabView(self))
+        # Control center
+        self.setCentralWidget(ControlCenter(self))
 
         # Tray icon
         self.set_tray_icon()
@@ -240,10 +162,12 @@ class AppWindow(QMainWindow):
         """Refresh GUI"""
         # Window style
         style = cfg.application["window_color_theme"]
-        if self.last_style != style:
+        accent = accent_color()
+        if self.last_style != style or self.last_accent != accent:
             self.last_style = style
+            self.last_accent = accent
             set_style_palette(self.last_style)
-            self.setStyleSheet(set_style_window(QApplication.font().pointSize()))
+            self.setStyleSheet(set_style_window(QApplication.font().pointSize()) + control_center_style(style))
             logger.info("GUI: loading window color theme: %s", style)
 
     def set_menu_bar(self):
@@ -290,10 +214,14 @@ class AppWindow(QMainWindow):
 
     def set_window_state(self):
         """Set initial window state"""
-        self.setMinimumSize(UIScaler.size(23), UIScaler.size(36))
-        self.setWindowFlag(Qt.WindowMaximizeButtonHint, False)  # disable maximize
+        self.setMinimumSize(UIScaler.pixel(980), UIScaler.pixel(680))
+        available = self.screen().availableGeometry()
+        self.resize(min(UIScaler.pixel(1280), available.width() - 40),
+                    min(UIScaler.pixel(840), available.height() - 60))
 
-        if cfg.application["remember_size"]:
+        if (cfg.application["remember_size"]
+                and cfg.application["window_width"] >= self.minimumWidth()
+                and cfg.application["window_height"] >= self.minimumHeight()):
             self.resize(
                 cfg.application["window_width"],
                 cfg.application["window_height"],

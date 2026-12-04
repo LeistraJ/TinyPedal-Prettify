@@ -9,6 +9,7 @@ from PySide2.QtWidgets import QWidget
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA
+from ..theme import accent_shade, overlay_accent
 
 
 CLASS_BADGES = {
@@ -80,9 +81,17 @@ class TimingTower(QWidget):
         self.temp_symbol = units.set_symbol_temperature(unit)
         self.gap_precision = max(0, min(3, self.options["decimal_places_time_gap"]))
         self.dark = gradient(0, 520, ((0, "#dc11181a"), (.43, "#b90b0f12"), (1, "#d20b0c0f")))
-        self.highlight = gradient(0, 520, ((0, "#f0a84710"), (.12, "#df75300f"),
-                                           (.32, "#cc46291c"), (.5, "#bd151516"), (1, "#d20b0c0f")))
+        self._accent = None
+        self.refresh_accent()
         self.band = gradient(0, 520, ((0, "#e6202629"), (.5, "#c0101418"), (1, "#dd15191b")))
+
+    def refresh_accent(self):
+        color = overlay_accent(self.options)
+        if color == self._accent:
+            return
+        self._accent = color
+        self.highlight = gradient(0, 520, tuple((position, accent_shade(ink, color)) for position, ink in ((0, "#f0a84710"), (.12, "#df75300f"),
+                                           (.32, "#cc46291c"), (.5, "#bd151516"), (1, "#d20b0c0f"))))
 
     def refresh(self, order):
         cars = minfo.vehicles.dataSet
@@ -129,6 +138,7 @@ class TimingTower(QWidget):
             self.update()
 
     def paintEvent(self, event):
+        self.refresh_accent()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.scale(self.scale, self.scale)
@@ -184,7 +194,7 @@ class TimingTower(QWidget):
             p.fillRect(QRectF(0, y, width, height), self.highlight if row.player else self.dark)
             p.restore()
             if row.player:
-                p.fillRect(QRectF(0, y, 4, height), QColor("#ff861e"))
+                p.fillRect(QRectF(0, y, 4, height), QColor(self._accent))
             if i:
                 p.fillRect(QRectF(0, y, width, 0.8), QColor("#39ffffff"))
             text(4, y, 37, height, row.position, 19, align=Qt.AlignCenter)

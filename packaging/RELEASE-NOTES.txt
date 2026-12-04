@@ -1,0 +1,23 @@
+Tiny Pedal Prettify
+Based on TinyPedal 2.53.0 | Windows portable | Prettify r8
+
+Changes
+- Redesigned control center with left navigation and live overlay preview.
+- Compact Settings and Tools actions, searchable categorized overlay options.
+- Dark/Light toggle and a saved global accent color, with per-overlay overrides.
+- Decorative overlay headers and player-row highlights follow the accent.
+- Race flags, warnings, telemetry colors, and class colors retain their meanings.
+- Compact Shortcuts and Spectate indicators in the status bar.
+- Corrected Modules and Shortcuts row sizing and settings-save validation.
+
+Installation
+Extract the Windows ZIP into a new writable folder and launch tinypedal.exe.
+Fully quit the previous copy first; closing its window may minimize it to the tray.
+
+Settings and rollback
+The portable app keeps its profile and session data inside its own folder.
+Back up your existing installation before transferring settings and session data.
+Do not extract the new release over an existing installation.
+
+Credits and licensing
+See LICENSE.txt, docs/licenses, docs/contributors.md, and README.md.

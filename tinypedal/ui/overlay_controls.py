@@ -9,6 +9,7 @@ from PySide2.QtWidgets import (
 
 from .. import app_signal, cfg, octrl
 from ..formatter import format_module_name
+from ..theme import accent_color, foreground
 
 
 NAMES = {
@@ -26,10 +27,10 @@ class Preview(QWidget):
 
     def paintEvent(self, event):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#303538"))
+        p.fillRect(self.rect(), QColor("#101011"))
         for y in range(0, self.height(), 16):
             for x in range((y//16 % 2)*16, self.width(), 32):
-                p.fillRect(x,y,16,16,QColor("#383e41"))
+                p.fillRect(x,y,16,16,QColor("#19191b"))
         if self.image is None or self.image.isNull():
             p.setPen(QColor("#ededee"))
             p.drawText(self.rect(), Qt.AlignCenter, "Enable this widget to preview it")
@@ -37,11 +38,67 @@ class Preview(QWidget):
         w, h = self.image.width(), self.image.height()
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         zoom = self.zoom
+        if zoom is None:
+            zoom = min(1, (self.width()-24)/max(1,w), (self.height()-24)/max(1,h))
         p.drawPixmap(QRectF((self.width()-w*zoom)/2,(self.height()-h*zoom)/2,
                             w*zoom,h*zoom),self.image,QRectF(self.image.rect()))
 
 
-class OverlayControls(QDialog):
+class AppearanceActions:
+    """Shared appearance operations for the main window and dialog."""
+
+    def title(self,name):
+        if cfg.user.setting[name].get("enable_race_panel"):
+            return NAMES.get(name,format_module_name(name))
+        return format_module_name(name)
+
+    def add_slider(self,layout,label,low,high):
+        row = QHBoxLayout()
+        row.addWidget(QLabel(label),1)
+        value = QLabel()
+        row.addWidget(value)
+        layout.addLayout(row)
+        slider = QSlider(Qt.Horizontal)
+        slider.setRange(low,high)
+        slider.setTracking(False)
+        layout.addWidget(slider)
+        return slider,value
+
+    def toggle_lock(self,unlocked):
+        if unlocked == cfg.overlay["fixed_position"]:
+            octrl.toggle.lock()
+
+    def resize_widget(self):
+        w,h = self.width_bar.value(),self.height_bar.value()
+        self.width_value.setText(f"{w}%")
+        self.height_value.setText(f"{h}%")
+        self.opts.update(stretch_width=w/100,stretch_height=h/100)
+        host = self.control.active_modules.get(self.name)
+        if host is not None:
+            host.fit_content()
+        cfg.save()
+        self.update_preview()
+
+    def preview_opacity(self,value):
+        self.alpha_value.setText(f"{value}%")
+        host = self.control.active_modules.get(self.name)
+        if host is not None and (self.opts.get("enable_race_panel") or self.opts.get("enable_timing_tower")):
+            host.content.background_alpha = value/100
+            host.content.update()
+            for child in host.content.findChildren(QWidget):
+                child.update()
+            self.update_preview()
+
+    def set_opacity(self,value):
+        self.opts["opacity"] = value/100
+        self.preview_opacity(value)
+        if self.name in self.control.active_modules and not (self.opts.get("enable_race_panel") or self.opts.get("enable_timing_tower")):
+            self.control.reload(self.name)
+            self.update_preview()
+        cfg.save()
+
+
+class OverlayControls(AppearanceActions, QDialog):
     def __init__(self, parent, control, selected=""):
         super().__init__(parent)
         self.control = control
@@ -54,11 +111,11 @@ class OverlayControls(QDialog):
             QLabel,QCheckBox {color:#eeeeee}
             QListWidget,QLineEdit {background:#212629;color:#eeeeee;border:1px solid #465054;padding:5px}
             QListWidget::item {padding:5px}
-            QListWidget::item:selected {background:#704422;color:white}
+            QListWidget::item:selected {background:ACCENT;color:ACCENT_INK}
             QSlider::groove:horizontal {height:5px;background:#495054}
-            QSlider::sub-page:horizontal {background:#ed902f}
-            QSlider::handle:horizontal {width:15px;margin:-5px 0;background:#ffac56;border-radius:7px}
-        """)
+            QSlider::sub-page:horizontal {background:ACCENT}
+            QSlider::handle:horizontal {width:15px;margin:-5px 0;background:ACCENT;border-radius:7px}
+        """.replace("ACCENT_INK", foreground(accent_color())).replace("ACCENT", accent_color()))
         self.search = QLineEdit()
         self.search.setPlaceholderText("Find a widget")
         self.items = QListWidget()
@@ -95,7 +152,7 @@ class OverlayControls(QDialog):
         preset = cfg.filename.setting
         caption = preset.rsplit(".",1)[0]
         if preset in cfg.user.filelock:
-            caption += "  ·  Locked preset (session only)"
+            caption += "  Ã‚Â·  Locked preset (session only)"
         footer.addWidget(QLabel(caption),1)
         footer.addWidget(done)
         right.addLayout(footer)
@@ -114,22 +171,6 @@ class OverlayControls(QDialog):
         self.timer.timeout.connect(self.update_preview)
         self.timer.start(300)
 
-    def title(self,name):
-        if cfg.user.setting[name].get("enable_race_panel"):
-            return NAMES.get(name,format_module_name(name))
-        return format_module_name(name)
-
-    def add_slider(self,layout,label,low,high):
-        row = QHBoxLayout()
-        row.addWidget(QLabel(label),1)
-        value = QLabel()
-        row.addWidget(value)
-        layout.addLayout(row)
-        slider = QSlider(Qt.Horizontal)
-        slider.setRange(low,high)
-        slider.setTracking(False)
-        layout.addWidget(slider)
-        return slider,value
 
     def filter(self,query):
         for i in range(self.items.count()):
@@ -177,40 +218,7 @@ class OverlayControls(QDialog):
                                     (self.preview.height()-12)/max(1,image.height()))
         self.preview.update()
 
-    def toggle_lock(self,unlocked):
-        if unlocked == cfg.overlay["fixed_position"]:
-            octrl.toggle.lock()
-
     def toggle(self):
         self.control.toggle(self.name)
         app_signal.refresh.emit(True)
         self.update_preview()
-
-    def resize_widget(self):
-        w,h = self.width_bar.value(),self.height_bar.value()
-        self.width_value.setText(f"{w}%")
-        self.height_value.setText(f"{h}%")
-        self.opts.update(stretch_width=w/100,stretch_height=h/100)
-        host = self.control.active_modules.get(self.name)
-        if host is not None:
-            host.fit_content()
-        cfg.save()
-        self.update_preview()
-
-    def preview_opacity(self,value):
-        self.alpha_value.setText(f"{value}%")
-        host = self.control.active_modules.get(self.name)
-        if host is not None and (self.opts.get("enable_race_panel") or self.opts.get("enable_timing_tower")):
-            host.content.background_alpha = value/100
-            host.content.update()
-            for child in host.content.findChildren(QWidget):
-                child.update()
-            self.update_preview()
-
-    def set_opacity(self,value):
-        self.opts["opacity"] = value/100
-        self.preview_opacity(value)
-        if self.name in self.control.active_modules and not (self.opts.get("enable_race_panel") or self.opts.get("enable_timing_tower")):
-            self.control.reload(self.name)
-            self.update_preview()
-        cfg.save()

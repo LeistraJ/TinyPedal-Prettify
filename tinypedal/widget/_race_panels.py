@@ -10,6 +10,7 @@ from PySide2.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA, HEATMAP
+from ..theme import overlay_accent
 from ..process.race_laps import race_lap_total, recent_pace
 from ..userfile.heatmap import load_heatmap_color
 from ._base import Overlay
@@ -100,8 +101,12 @@ class Panel(Overlay):
         p.drawRoundedRect(QRectF(x+.5,y+.5,w-1,h-1), 6, 6)
         p.restore()
 
+    @property
+    def accent(self):
+        return overlay_accent(self.wcfg)
+
     def title(self, p, label, y):
-        p.fillRect(QRectF(10,y+9,3,11), QColor(ORANGE))
+        p.fillRect(QRectF(10,y+9,3,11), QColor(self.accent))
         self.text(p,19,y, self.W-28,29,label,11)
 
     def bar(self,p,x,y,w,h,ratio,color):
@@ -185,7 +190,7 @@ class Timing(Panel):
         for i,(label,value) in enumerate((("Last",last),("Best",best),("Current",current))):
             y = i*35
             if i == 2:
-                p.fillRect(QRectF(1,y+3,3,29),QColor(ORANGE))
+                p.fillRect(QRectF(1,y+3,3,29),QColor(self.accent))
             self.text(p,11,y,85,35,label,20)
             self.text(p,96,y,158,35,lap(value),22,WHITE,Qt.AlignRight)
             p.fillRect(QRectF(1,y+34,self.W-2,1),QColor("#62c4c8d0"))
@@ -380,7 +385,7 @@ class Conditions(Panel):
         values=(("AIR",self.deg(air)),("TRACK",self.deg(track)),("WETNESS",f"{fraction(wet):.0%}"),
                 ("WIND",f"{self.wind(speed):.0f} {self.wind_unit}" if isfinite(direction) and direction!=DATA.FLOAT_INF else DASH))
         for i,(label,v) in enumerate(values):
-            self.text(p,13+i*97,43,96,16,label,10,ORANGE if i==0 else MUTED)
+            self.text(p,13+i*97,43,96,16,label,10,self.accent if i==0 else MUTED)
             self.text(p,13+i*97,60,96,23,v,17)
 
 
@@ -409,7 +414,7 @@ class Forecast(Panel):
             x=4+i*78
             label,sky,temp,rain=slots[i] if i<len(slots) else ("—",-1,None,None)
             if i: p.fillRect(QRectF(x,34,.7,88),QColor("#40ffffff"))
-            self.text(p,x,29,77,20,label,11,ORANGE if i==0 else MUTED,Qt.AlignCenter)
+            self.text(p,x,29,77,20,label,11,self.accent if i==0 else MUTED,Qt.AlignCenter)
             if 0<=sky<=10: p.drawPixmap(x+25,51,self.icons[sky])
             self.text(p,x,80,77,21,f"{rain:.0%}" if rain is not None and rain>=0 else DASH,15,WHITE,Qt.AlignCenter)
             self.text(p,x,103,77,22,self.deg(temp) if temp is not None else DASH,14,MUTED,Qt.AlignCenter)
@@ -483,7 +488,7 @@ class Damage(TyrePanel):
     def draw(self,p,aero,body,detached,puncture,susp,tyres):
         self.draw_axles(p,tyres,detached,puncture,susp)
         self.plate(p,204,0,112,self.H)
-        self.text(p,213,1,96,25,"DAMAGE",12,ORANGE)
+        self.text(p,213,1,96,25,"DAMAGE",12,self.accent)
         self.text(p,213,32,94,16,"AERO DAMAGE",10,MUTED)
         self.text(p,213,47,94,26,f"{aero:.0%}" if 0<=aero<=1 else DASH,21)
         p.fillRect(QRectF(213,77,93,1),QColor("#50ffffff"))

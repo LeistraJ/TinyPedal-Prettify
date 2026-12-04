@@ -1,13 +1,22 @@
-Tiny Pedal Prettify | Windows portable edition | 2.53.0, preset revision 6
+Tiny Pedal Prettify | Windows portable edition | based on TinyPedal 2.53.0
+Prettify 2.53.0 r8 | Windows portable release.
 
 1. Right-click the ZIP and choose Extract All. Use a folder you can write to,
    such as Documents. Keep the extracted files together.
 2. Open TinyPedal-Prettify and double-click tinypedal.exe.
 3. Start Le Mans Ultimate and enter a driving session for live telemetry.
 
-The Prettify preset contains the orange overlays. Use Overlay controls in
-the Widget tab to change size and background opacity. To move an overlay or
-drag its corners, clear Overlay > Lock Overlay. Lock it again before driving.
+The new control center uses a dark-and-orange layout. Choose Overlays in the
+left sidebar, search for a panel, and select its card to change size and
+background opacity. The preview on the right shows the selected panel.
+Use More settings for Appearance, Layout, Behavior, and Advanced options.
+Use Preview overlays to show enabled panels outside a driving session.
+Use Lock layout or the Unlock checkbox to move panels or drag their corners.
+Lock the layout again before driving. Presets and Settings are in the sidebar.
+Settings > Accent color changes the app and decorative overlay highlights.
+Choose a color, enter a hex code, or Reset to orange. Race colors stay unchanged.
+For an individual overlay accent, open More settings > Appearance, disable
+Enable Global Accent, and edit Accent Color. Other overlay settings still work.
 
 This portable edition stores settings and session files inside its own folder.
 To share a fresh copy, send the original ZIP. To keep your layouts and laps,

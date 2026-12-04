@@ -9,6 +9,7 @@ from PySide2.QtWidgets import QWidget
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA
+from ..theme import accent_shade, overlay_accent
 from ..userfile.custom_image import load_brand_logo_image
 from ._timing_tower import CLASS_BADGES, gradient, lap_time
 
@@ -72,14 +73,23 @@ class StandingsTower(QWidget):
         self.symbol = units.set_symbol_temperature(unit)
         fade = ((.74, "#cd101317"), (.88, "#7c101317"), (1, "#00101317"))
         self.dark = gradient(0, self.width_units, ((0, "#dc171a1d"), (.45, "#bd0c1013")) + fade)
-        self.player_fill = gradient(0, self.width_units, ((0, "#f0a84710"), (.12, "#df75300f"),
-                                                          (.34, "#c637251c"), (.55, "#be101316")) + fade)
+        self._accent = None
+        self.refresh_accent()
         self.header = gradient(0, self.width_units, ((0, "#ea23292c"),) + fade)
         self.rules = [gradient(0, self.width_units, ((0, ink), (.74, ink), (1, "#00ffffff")))
                       for ink in ("#36ffffff", "#62ffffff")]
         self.rows = ()
         self.banner = ("—", "—", "—", "—", "—", "—")
         self.resize_rows()
+
+    def refresh_accent(self):
+        color = overlay_accent(self.options)
+        if color == self._accent:
+            return
+        self._accent = color
+        fade = ((.74, "#cd101317"), (.88, "#7c101317"), (1, "#00101317"))
+        self.player_fill = gradient(0, self.width_units, tuple((position, accent_shade(ink, color)) for position, ink in ((0, "#f0a84710"), (.12, "#df75300f"),
+                                                          (.34, "#c637251c"), (.55, "#be101316"))) + fade)
 
     def resize_rows(self):
         self.setFixedSize(round(self.width_units * self.scale),
@@ -158,6 +168,7 @@ class StandingsTower(QWidget):
         self.update()
 
     def paintEvent(self, event):
+        self.refresh_accent()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.scale(self.scale, self.scale)
@@ -213,7 +224,7 @@ class StandingsTower(QWidget):
             p.fillRect(QRectF(0,y,width,self.pitch), self.player_fill if row.player else self.dark)
             p.restore()
             if row.player:
-                p.fillRect(QRectF(0,y,4,self.pitch), QColor("#ff861e"))
+                p.fillRect(QRectF(0,y,4,self.pitch), QColor(self._accent))
             if i:
                 separated = row.category != self.rows[i-1].category or row.position != self.rows[i-1].position + 1
                 p.fillRect(QRectF(0,y,width,1.5 if separated else .7), self.rules[separated])

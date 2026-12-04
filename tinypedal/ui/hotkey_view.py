@@ -53,7 +53,7 @@ from ..setting.default_shortcuts import (
     SHORTCUTS_PRESET,
     SHORTCUTS_WIDGET,
 )
-from ._common import BaseDialog, UIScaler
+from ._common import BaseDialog, UIScaler, WidgetRowDelegate
 
 
 class HotkeyList(QWidget):
@@ -66,6 +66,7 @@ class HotkeyList(QWidget):
 
         # List box
         self.listbox_hotkey = QListWidget(self)
+        self.listbox_hotkey.setItemDelegate(WidgetRowDelegate(self.listbox_hotkey))
         self.listbox_hotkey.setAlternatingRowColors(True)
         self.create_list()
 
@@ -210,7 +211,7 @@ class HotkeyConfigItem(QWidget):
         self.reload_hotkey()
 
         layout_item = QHBoxLayout()
-        layout_item.setContentsMargins(0, 0, 0, 0)
+        layout_item.setContentsMargins(0, 4, 6, 4)
         layout_item.addStretch(1)
         layout_item.setSpacing(0)
         layout_item.addWidget(self.button_config)

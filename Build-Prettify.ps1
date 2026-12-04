@@ -45,7 +45,21 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $packaging 'bootstrap.py'), 'tinypedal/__init__.py') | Out-Null
     } finally { $zip.Dispose() }
     Copy-Item (Join-Path $packaging 'START-HERE.txt') $app
-    $name = 'TinyPedal-Prettify-2.53.0-r6-Windows.zip'
+    Copy-Item (Join-Path $packaging 'RELEASE-NOTES.txt') $app
+    $manifest = [ordered]@{
+        application = 'Tiny Pedal Prettify'
+        base_version = '2.53.0'
+        channel = 'stable'
+        built_at_utc = [DateTime]::UtcNow.ToString('o')
+        upstream_runtime_sha256 = (Get-FileHash -LiteralPath $RuntimeArchive).Hash.ToLowerInvariant()
+        source_sha256 = [ordered]@{}
+    }
+    foreach ($file in Get-ChildItem (Join-Path $app 'tinypedal') -Recurse -File -Filter '*.py' | Sort-Object FullName) {
+        $relative = $file.FullName.Substring($app.FullName.Length + 1).Replace('\', '/')
+        $manifest.source_sha256[$relative] = (Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant()
+    }
+    [IO.File]::WriteAllText((Join-Path $app 'BUILD-INFO.json'), ($manifest | ConvertTo-Json -Depth 4), $utf8)
+    $name = 'TinyPedal-Prettify-2.53.0-Windows.zip'
     $archive = Join-Path $temp $name
     [IO.Compression.ZipFile]::CreateFromDirectory($app.FullName, $archive, 'Optimal', $true)
     Move-Item -LiteralPath $archive -Destination (Join-Path $release $name) -Force

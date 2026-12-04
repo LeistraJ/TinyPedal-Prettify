@@ -6,6 +6,7 @@ from PySide2.QtWidgets import QFrame, QGraphicsScene, QGraphicsView, QWidget
 
 from .. import overlay_signal
 from ..formatter import format_module_name
+from ..theme import overlay_accent
 from ._base import Base
 
 
@@ -53,7 +54,7 @@ class InstrumentView(QGraphicsView):
         p.restore()
         p.save()
         p.fillRect(QRectF(rect.left()+4,rect.top()+4,2,rect.height()-8 if self.strip else 12),
-                   QColor("#ff932e"))
+                   QColor(overlay_accent(widget.wcfg)))
         if not self.strip:
             p.setPen(QColor("#dce2e4"))
             p.setFont(self.font_title)
@@ -77,7 +78,9 @@ class Corner(QWidget):
         p = QPainter(self)
         # A faint hit area is needed on transparent Windows overlays.
         p.fillRect(self.rect(),QColor("#18000000"))
-        p.setPen(QPen(QColor("#b4ffac56"),1.5))
+        color = QColor(overlay_accent(self.host.wcfg))
+        color.setAlpha(180)
+        p.setPen(QPen(color,1.5))
         x,y = (1 if self.left else 10),(1 if self.top else 10)
         p.drawLine(x,y, x+(6 if self.left else -6),y)
         p.drawLine(x,y, x,y+(6 if self.top else -6))

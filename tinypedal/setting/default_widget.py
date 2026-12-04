@@ -4259,6 +4259,8 @@ for _name in (*RACE_PANEL_POSITIONS, "flag"):
     WIDGET_DEFAULT[_name]["race_panel_scale"] = 1.0
 
 for _options in WIDGET_DEFAULT.values():
+    _options["enable_global_accent"] = True
+    _options["accent_color"] = "#f3943e"
     _options["enable_race_style"] = False
     _options["stretch_width"] = 1.0
     _options["stretch_height"] = 1.0
