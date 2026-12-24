@@ -121,16 +121,50 @@ class Panel(Overlay):
         return f"{self.temp(c):.0f}{self.temp_unit}" if c > DATA.ABS_ZERO_CELSIUS else DASH
 
 
+def sector_color(value, personal, overall):
+    if not valid_time(value):
+        return MUTED
+    if round(value, 3) > round(personal, 3):
+        return "#ffda47"
+    if round(value, 3) <= round(overall, 3):
+        return "#d581ff"
+    return GREEN
+
+
 class Timing(Panel):
     W,H = 266,220
     title_text = "LAP TIMING"
 
+    _session_key = None
+    _next_scan = 0
+
+    def field_best(self):
+        now = monotonic()
+        if now >= self._next_scan:
+            self._next_scan = now + .5
+            stamp, elapsed, _ = api.read.session.identifier()
+            key = (api.read.session.combo_name(), stamp)
+            if key != self._session_key or elapsed < self._elapsed:
+                self._session_key = key
+                self._field = [DATA.MAX_SECONDS] * 3
+            self._elapsed = elapsed
+            for index in range(api.read.vehicle.total_vehicles()):
+                sector = api.read.lap.sector_index(index)
+                value = api.read.timing.last_sector(index)
+                if 0 <= sector < 3 and valid_time(value):
+                    # The last completed sector precedes the car's current one.
+                    previous = (sector - 1) % 3
+                    self._field[previous] = min(self._field[previous], value)
+        return self._field
+
     def read_frame(self):
         d = minfo.delta
-        splits = tuple(minfo.sectors.allTimeBest.sectorPrev)
+        session = minfo.sectors.sessionBest
+        splits = tuple(session.sectorPrev)
+        colors = tuple(map(sector_color, splits, session.sectorBestTB, self.field_best()))
         current = api.read.timing.current_laptime()
         live = d.deltaBest if valid_time(current) and valid_time(d.lapTimeBest) and isfinite(d.deltaBest) else None
-        return d.lapTimeLast, d.lapTimeBest, current, splits, live, self.lap_count()
+        return d.lapTimeLast, d.lapTimeBest, current, splits, live, self.lap_count(), colors
 
     def lap_count(self):
         completed = max(0, api.read.lap.completed())
@@ -185,7 +219,7 @@ class Timing(Panel):
         remaining = max(0, api.read.session.remaining())
         return f"LAP {current_lap}   {calc.sec2sessiontime(remaining)} LEFT"
 
-    def draw(self,p,last,best,current,splits,live,lap_count):
+    def draw(self,p,last,best,current,splits,live,lap_count,colors=None):
         self.plate(p,0,0,self.W,self.H)
         for i,(label,value) in enumerate((("Last",last),("Best",best),("Current",current))):
             y = i*35
@@ -199,7 +233,8 @@ class Timing(Panel):
             if i:
                 p.fillRect(QRectF(x,108,1,35),QColor("#42c4c8d0"))
             self.text(p,x,107,self.W/3,16,f"S{i+1}",12,MUTED,Qt.AlignCenter)
-            self.text(p,x,122,self.W/3,23,lap(value),16,WHITE,Qt.AlignCenter)
+            ink = colors[i] if colors else WHITE
+            self.text(p,x,122,self.W/3,23,lap(value),16,ink,Qt.AlignCenter)
         ink = QColor(delta_color(live))
         band = QPainterPath()
         band.addRoundedRect(QRectF(1,148,self.W-2,43),4,4)
